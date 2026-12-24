@@ -23,7 +23,8 @@ function mostra(){ const b=el(); b.classList.toggle('hidden',!(fora&&!fechado&&C
 function marcaFora(){ if(!fora){ fora=true; fechado=false; window.NUVEM_FORA=true; }
   mostra(); if(!timer) timer=setInterval(tenta,60000); }
 function marcaOk(){ if(!fora) return; fora=false; fechado=false; window.NUVEM_FORA=false; clearInterval(timer); timer=null; mostra(); }
-function tenta(){ if(!C.user()||!navigator.onLine) return; C.empurrar().catch(()=>{}); }
+let emCurso=false;
+function tenta(){ if(emCurso||!C.user()||!navigator.onLine) return; emCurso=true; C.empurrar().catch(()=>{}).finally(()=>{ emCurso=false; }); }
 ['empurrar','puxar'].forEach(n=>{ const f=C[n]; C[n]=async function(){ const t0=Date.now(); try{ const r=await f.apply(this,arguments); marcaOk(); return r; }catch(e){ if(foraDesde(t0)) marcaFora(); throw e; } }; });
 window.addEventListener('online',tenta);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&fora) tenta(); });
