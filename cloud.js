@@ -9,7 +9,7 @@ const H=()=>({'apikey':KEY,'Content-Type':'application/json'});
 let sess=null; try{ sess=JSON.parse(localStorage.getItem(AK)); }catch(e){}
 const setSess=s=>{ sess=s; try{ s?localStorage.setItem(AK,JSON.stringify(s)):localStorage.removeItem(AK); }catch(e){} };
 const expired=()=>!sess||!sess.expires_at||Date.now()/1000>sess.expires_at-60;
-async function refresh(){ if(!sess||!sess.refresh_token) return false; const r=await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:H(),body:JSON.stringify({refresh_token:sess.refresh_token})}); if(!r.ok){ setSess(null); return false; } setSess(await r.json()); return true; }
+async function refresh(){ if(!sess||!sess.refresh_token) return false; const r=await fetch(`${URL_}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:H(),body:JSON.stringify({refresh_token:sess.refresh_token})}); if(!r.ok){ if(r.status===400||r.status===401||r.status===403) setSess(null); return false; } setSess(await r.json()); return true; }
 async function token(){ if(expired()){ if(!(await refresh())) return null; } return sess.access_token; }
 const AH=async()=>{ const t=await token(); if(!t) throw new Error("Sessão expirada. Entre de novo."); return Object.assign(H(),{'Authorization':'Bearer '+t}); };
 const errMsg=async r=>{ try{ const j=await r.json(); return j.msg||j.error_description||j.message||j.error||r.statusText; }catch(e){ return r.statusText; } };
