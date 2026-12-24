@@ -23,9 +23,14 @@ function mostra(){ const b=el(); b.classList.toggle('hidden',!(fora&&!fechado&&C
 function marcaFora(){ if(!fora){ fora=true; fechado=false; window.NUVEM_FORA=true; }
   mostra(); if(!timer) timer=setInterval(tenta,60000); }
 function marcaOk(){ if(!fora) return; fora=false; fechado=false; window.NUVEM_FORA=false; clearInterval(timer); timer=null; mostra(); }
-let emCurso=false;
-function tenta(){ if(emCurso||!C.user()||!navigator.onLine) return; emCurso=true; C.empurrar().catch(()=>{}).finally(()=>{ emCurso=false; }); }
-['empurrar','puxar'].forEach(n=>{ const f=C[n]; C[n]=async function(){ const t0=Date.now(); try{ const r=await f.apply(this,arguments); marcaOk(); return r; }catch(e){ if(foraDesde(t0)) marcaFora(); throw e; } }; });
+let emCurso=false, pendente=null;   // id da conta cujo envio falhou; só para ela a nova tentativa grava na nuvem
+// Antes de reenviar, lê a nuvem: se ela foi gravada depois do último envio deste aparelho (outro aparelho), não grava por cima.
+async function reenvia(){ const id=C.user().id; const row=await C.puxar(); if(pendente!==id) return;
+  const meu=Date.parse((S.cloud&&S.cloud.ultimoSync)||'')||0;
+  if(!row||(meu&&Date.parse(row.atualizado_em)<=meu+5000)) await C.empurrar(); else pendente=null; }
+function tenta(){ if(emCurso||!C.user()||!navigator.onLine) return; emCurso=true; (pendente===C.user().id?reenvia():C.puxar()).catch(()=>{}).finally(()=>{ emCurso=false; }); }
+['empurrar','puxar'].forEach(n=>{ const f=C[n]; C[n]=async function(){ const t0=Date.now(); try{ const r=await f.apply(this,arguments); if(n==='empurrar') pendente=null; marcaOk(); return r; }catch(e){ if(foraDesde(t0)){ if(n==='empurrar'&&C.user()) pendente=C.user().id; marcaFora(); } else marcaOk(); throw e; } }; });   // erro que não é da nuvem (ex.: 4xx): o servidor respondeu
+const sair0=C.sair; C.sair=async function(){ await sair0.apply(this,arguments); mostra(); };
 window.addEventListener('online',tenta);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&fora) tenta(); });
 })();
