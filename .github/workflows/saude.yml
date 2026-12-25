@@ -23,8 +23,8 @@ jobs:
         run: |
           falhas=""
           checa () { # nome url [header]
-            if [ -n "$3" ]; then code=$(curl -s -o /tmp/r -w '%{http_code}' --max-time 25 -H "$3" -H "apikey: $KEY" -A 'DOSE-saude/1.0 (github.com/Tgovellinvest/dose)' "$2");
-            else code=$(curl -s -o /tmp/r -w '%{http_code}' --max-time 25 -A 'DOSE-saude/1.0 (github.com/Tgovellinvest/dose)' "$2"); fi
+            if [ -n "$3" ]; then code=$(curl -s -o /tmp/r -w '%{http_code}' --max-time 25 -H "$3" -H "apikey: $KEY" -A 'DOSE-saude/1.0 (github.com/Tgovellinvest/dose)' "$2") || code=000;
+            else code=$(curl -s -o /tmp/r -w '%{http_code}' --max-time 25 -A 'DOSE-saude/1.0 (github.com/Tgovellinvest/dose)' "$2") || code=000; fi
             echo "$1: $code"
             case "$code" in 2*) ;; *) falhas="$falhas\n- **$1** respondeu $code ($2)";; esac
           }

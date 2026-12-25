@@ -15,8 +15,14 @@ const AH=async()=>{ const t=await token(); if(!t) throw new Error("Sessão expir
 const errMsg=async r=>{ try{ const j=await r.json(); return j.msg||j.error_description||j.message||j.error||r.statusText; }catch(e){ return r.statusText; } };
 
 const C={};
+// Primeira sincronização pendente: enquanto a conta recém-conectada não for conferida (ou a pessoa não escolher), nada é enviado sozinho.
+const SP='dose-sync-pend';
+C.syncPendente=()=>{ const u=sess&&sess.user; try{ return !!u&&localStorage.getItem(SP)===u.id; }catch(e){ return false; } };
+const marcaSync=antes=>{ const u=sess&&sess.user; if(u&&!u.is_anonymous&&u.id!==antes){ try{ localStorage.setItem(SP,u.id); }catch(e){} } };
+const liberaSync=()=>{ try{ localStorage.removeItem(SP); }catch(e){} };
+const uid_=()=>sess&&sess.user?sess.user.id:null;
 C.user=()=>sess&&sess.user?{id:sess.user.id,email:sess.user.email||null,anon:!!sess.user.is_anonymous,nome:(sess.user.user_metadata||{}).full_name||(sess.user.user_metadata||{}).name||null}:null;
-C.entrar=async(email,senha)=>{ const r=await fetch(`${URL_}/auth/v1/token?grant_type=password`,{method:'POST',headers:H(),body:JSON.stringify({email,password:senha})}); if(!r.ok) throw new Error(await errMsg(r)); setSess(await r.json()); return C.user(); };
+C.entrar=async(email,senha)=>{ const r=await fetch(`${URL_}/auth/v1/token?grant_type=password`,{method:'POST',headers:H(),body:JSON.stringify({email,password:senha})}); if(!r.ok) throw new Error(await errMsg(r)); const antes=uid_(); setSess(await r.json()); marcaSync(antes); return C.user(); };
 C.criar=async(email,senha)=>{ const r=await fetch(`${URL_}/auth/v1/signup`,{method:'POST',headers:H(),body:JSON.stringify({email,password:senha,data:{app:'dose'}})}); if(!r.ok) throw new Error(await errMsg(r)); const j=await r.json(); if(j.access_token) setSess(j); return {confirmar:!j.access_token,user:j.user}; };
 C.recuperar=async(email)=>{ const r=await fetch(`${URL_}/auth/v1/recover`,{method:'POST',headers:H(),body:JSON.stringify({email})}); if(!r.ok) throw new Error(await errMsg(r)); return true; };
 C.sair=async()=>{ try{ const t=await token(); if(t) await fetch(`${URL_}/auth/v1/logout`,{method:'POST',headers:Object.assign(H(),{'Authorization':'Bearer '+t})}); }catch(e){} setSess(null); };
@@ -25,16 +31,23 @@ C.puxar=async()=>{ const u=C.user(); if(!u) return null; const r=await fetch(`${
 C.empurrar=async()=>{ const u=C.user(); if(!u) return false; const r=await fetch(`${URL_}/rest/v1/dados_usuario?on_conflict=user_id`,{method:'POST',headers:Object.assign(await AH(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({user_id:u.id,dados:limpa(),versao:1})}); if(!r.ok) throw new Error(await errMsg(r)); S.cloud={ultimoSync:new Date().toISOString()}; try{ localStorage.setItem(DB_KEY,JSON.stringify(S)); }catch(e){} return true; };
 C.apagarDados=async()=>{ const u=C.user(); if(!u) return false; const r=await fetch(`${URL_}/rest/v1/dados_usuario?user_id=eq.${u.id}`,{method:'DELETE',headers:await AH()}); if(!r.ok) throw new Error(await errMsg(r)); return true; };
 C.aplicar=(dados)=>{ const keep={cloud:S.cloud}; Object.keys(S).forEach(k=>delete S[k]); Object.assign(S,JSON.parse(JSON.stringify(DEFAULT)),dados,keep); S.perfil=Object.assign({},DEFAULT.perfil,dados.perfil||{}); save(); };
-const temDados=d=>d&&((d.logs||[]).length+(d.bjj||[]).length+(d.cardio||[]).length+(d.checkins||[]).length+(d.pesagens||[]).length+(d.diario||[]).length)>0;
+const temConteudo=d=>!!d&&(!!d.custom||!!d.dieta||['logs','bjj','cardio','checkins','pesagens','diario','exames','meusAlimentos'].some(k=>d[k]&&Object.keys(d[k]).length>0));
+const temDados=d=>temConteudo(d)||!!(d&&d.onboarded);
 // Primeira sincronização após entrar: decide sem apagar nada por conta própria.
-C.primeiraSync=async()=>{ const row=await C.puxar(); const nuvem=row&&row.dados; const local=S;
-  if(!temDados(nuvem)&&temDados(local)){ await C.empurrar(); toast("Dados deste aparelho enviados para a conta"); return "enviado"; }
-  if(temDados(nuvem)&&!temDados(local)){ C.aplicar(nuvem); toast("Dados da conta carregados"); return "carregado"; }
+const primeira=async()=>{ const conta=uid_(); const row=await C.puxar(); if(uid_()!==conta) return "trocou"; const nuvem=row&&row.dados; const local=S;
+  if(!temDados(nuvem)&&temDados(local)){ await C.empurrar(); if(uid_()===conta) liberaSync(); toast("Dados deste aparelho enviados para a conta"); return "enviado"; }
+  if(temDados(nuvem)&&(!temDados(local)||(!temConteudo(local)&&temConteudo(nuvem)))){ C.aplicar(nuvem); liberaSync(); toast("Dados da conta carregados"); return "carregado"; }
   if(temDados(nuvem)&&temDados(local)){ return "conflito"; }
-  await C.empurrar(); return "vazio"; };
+  await C.empurrar(); if(uid_()===conta) liberaSync(); return "vazio"; };
+let emSync=null; C.primeiraSync=()=>emSync||(emSync=primeira().finally(()=>{ emSync=null; }));
+// Todo envio automático passa por aqui.
+C.auto=async()=>{ if(!C.user()) return; if(!C.syncPendente()) return C.empurrar(); const r=await C.primeiraSync(); if(r==="carregado"&&typeof route==='function') route();
+  if(r==="conflito"&&!avisou){ avisou=true; toast("Sincronização pausada. Escolha em Mais, Conta."); } return r; };
+let avisou=false;
 // Envio automático (debounce) sempre que o app salva e há sessão.
-let t=null; const save0=window.save; window.save=function(){ save0.apply(this,arguments); if(C.user()&&navigator.onLine){ clearTimeout(t); t=setTimeout(()=>C.empurrar().catch(()=>{}),2500); } };
-window.addEventListener('online',()=>{ if(C.user()) C.empurrar().catch(()=>{}); });
+let t=null; const save0=window.save; window.save=function(){ save0.apply(this,arguments); if(C.user()&&navigator.onLine){ clearTimeout(t); t=setTimeout(()=>C.auto().catch(()=>{}),2500); } };
+window.addEventListener('online',()=>{ C.auto().catch(()=>{}); });
+window.addEventListener('load',()=>{ if(C.syncPendente()) setTimeout(()=>C.auto().catch(()=>{}),1500); });
 // ---------- Integrações: Strava e Saúde do iPhone ----------
 const FN=`${URL_}/functions/v1`;
 C.STRAVA_CLIENT_ID=''; // preenchido quando o app DOSE for criado em strava.com/settings/api (ID público; o segredo fica só no Supabase)
@@ -78,7 +91,7 @@ C.retornoOAuth=async()=>{ const u=new URL(location.href); const code=u.searchPar
   history.replaceState(null,'',location.pathname+((st&&st.volta)||'#hoje'));
   if(err) throw new Error(decodeURIComponent(err).replace(/\+/g,' '));
   if(!st||!st.ver) throw new Error("Login expirou. Tente de novo.");
-  const r=await fetch(`${URL_}/auth/v1/token?grant_type=pkce`,{method:'POST',headers:H(),body:JSON.stringify({auth_code:code,code_verifier:st.ver})}); if(!r.ok) throw new Error(await errMsg(r)); setSess(await r.json()); return C.user(); };
+  const r=await fetch(`${URL_}/auth/v1/token?grant_type=pkce`,{method:'POST',headers:H(),body:JSON.stringify({auth_code:code,code_verifier:st.ver})}); if(!r.ok) throw new Error(await errMsg(r)); const antes=uid_(); setSess(await r.json()); marcaSync(antes); return C.user(); };
 C.ATALHO_URL=null; // link iCloud do atalho pronto (Tiago monta uma vez e compartilha)
 C._ah=AH;
 window.CLOUD=C;
@@ -95,6 +108,9 @@ window.V_conta=function(){ setTimeout(()=>window.ajustaLogin&&ajustaLogin(),0); 
     <button class="btn sm ghost" style="margin-top:8px" onclick="contaRecuperar()">Esqueci a senha</button></details>
     <p class="tiny" style="margin-top:10px">Guardamos só o que o app já guarda no aparelho (perfil, treinos, check-ins, diário). Nada é vendido nem compartilhado. Você apaga tudo quando quiser, aqui mesmo.</p><p class="tiny">Ao criar conta ou entrar, você concorda com os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p></div>`;
   setTimeout(()=>window.integraPintar&&integraPintar(),0);
+  if(C.syncPendente()) return `<div class="card"><b>${esc(u.email||u.nome||"Sua conta")}</b><p class="small">Sincronização pausada: este aparelho ainda não foi conferido com a conta. Se os dois têm histórico, escolha qual vale.</p>
+    <div class="col" style="margin-top:10px"><button class="btn em" onclick="contaSync('pull')">Usar os da conta (substitui este aparelho)</button><button class="btn sec" onclick="contaSync('push')">Usar os deste aparelho (substitui a conta)</button></div>
+    <button class="btn ghost" style="margin-top:8px" onclick="contaSair()">Sair (os dados ficam no aparelho)</button></div>`;
   return `<div class="card"><b>${esc(u.email||u.nome||"Sua conta")}</b><p class="small">Sincronização automática ligada. Último envio: ${last?last.toLocaleString('pt-BR'):"ainda não"}.</p>
     <div class="grid2" style="margin-top:10px"><button class="btn sec" onclick="contaSync('push')">Enviar agora</button><button class="btn sec" onclick="contaSync('pull')">Baixar da conta</button></div>
     <button class="btn ghost" style="margin-top:8px" onclick="contaSair()">Sair (os dados ficam no aparelho)</button></div>
@@ -106,7 +122,7 @@ window.contaEntrar=async()=>{ try{ await C.entrar(v('acEmail').trim(),v('acSenha
 window.contaCriar=async()=>{ const email=v('acEmail').trim(), senha=v('acSenha'); if(senha.length<8) return toast("Senha com pelo menos 8 caracteres"); try{ const r=await C.criar(email,senha); if(r.confirmar){ sheet(`<h3>Confirme o e-mail</h3><p class="small">Enviamos um link para <b>${esc(email)}</b>. Abra, confirme e volte aqui para entrar.</p>`); } else { await C.primeiraSync(); go('mais',{t:'conta'}); } }catch(e){ toast(e.message); } };
 window.contaRecuperar=async()=>{ const email=v('acEmail').trim(); if(!email) return toast("Digite o e-mail"); try{ await C.recuperar(email); toast("Link de recuperação enviado"); }catch(e){ toast(e.message); } };
 window.contaSair=async()=>{ await C.sair(); toast("Saiu da conta"); go('mais',{t:'conta'}); };
-window.contaSync=async(dir)=>{ try{ if(dir==='push'){ await C.empurrar(); toast("Enviado"); } else { const row=await C.puxar(); if(!row) return toast("Nada na conta ainda"); C.aplicar(row.dados); toast("Carregado da conta"); } go('mais',{t:'conta'}); }catch(e){ toast(e.message); } };
+window.contaSync=async(dir)=>{ if(dir==='push'&&C.syncPendente()&&!confirm("Substituir o histórico da conta pelo deste aparelho?")) return; try{ if(dir==='push'){ await C.empurrar(); liberaSync(); toast("Enviado"); } else { const row=await C.puxar(); if(!row){ liberaSync(); toast("Nada na conta ainda"); return go('mais',{t:'conta'}); } C.aplicar(row.dados); liberaSync(); toast("Carregado da conta"); } go('mais',{t:'conta'}); }catch(e){ toast(e.message); } };
 // Integrações (UI). Preenche o status do Strava depois que a tela monta.
 window.integraPintar=async()=>{ const el=document.getElementById('stravaInfo'), bt=document.getElementById('stravaBtn'); if(!el||!bt) return; try{ const st=await C.stravaStatus();
   if(st){ el.textContent=`conectado · atleta ${st.athlete_id}${st.last_sync?` · última busca ${new Date(st.last_sync).toLocaleDateString('pt-BR')}`:''}`; bt.innerHTML=`<button class="btn sm ghost" onclick="stravaDesconectar()">Desconectar</button>`; }
