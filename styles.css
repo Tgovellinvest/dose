@@ -876,7 +876,9 @@ body:has(.mn) .timer-pill{display:none}
 .mn-ser.agora{background:var(--ember)}
 .mn-ser.agora b,.mn-ser.agora span{color:#0F1012}
 .mn-nota{margin-top:12px;font:400 13px/1.45 var(--display);color:var(--tx2)}
-.mn .mn-feita{position:sticky;bottom:calc(var(--tab) + env(safe-area-inset-bottom, 0px) + 22px);z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.5);width:100%;height:54px;margin-top:14px;background:var(--tx);color:var(--bg)}
+.mn-acoes{position:sticky;bottom:calc(var(--tab) + env(safe-area-inset-bottom, 0px) + 14px);z-index:5;background:var(--bg);margin-top:8px;padding:2px 0 6px;box-shadow:0 -12px 16px var(--bg)}
+.mn-acoes .mn-timer{margin-top:0;min-height:30px}
+.mn .mn-feita{width:100%;height:54px;margin-top:6px;background:var(--tx);color:var(--bg)}
 .mn-pe{display:flex;justify-content:space-between;margin-top:10px}
 .mn-pe button[disabled]{opacity:.35}
 .mn.entra .mn-carga,.mn.entra .mn-row,.mn.entra .mn-series{animation:mn-sobe .8s var(--expo) both}
@@ -914,3 +916,9 @@ body:has(.mn) .timer-pill{display:none}
 .pt-res span.txt{font-size:24px;line-height:34px}
 .pt-res b{display:block;margin-top:6px;font:500 11px var(--display);color:var(--tx2)}
 @media (prefers-reduced-motion:reduce){.mn.entra *,.pt-ev{animation:none!important}}
+
+/* v8.28 · ajustes vistos no iPhone */
+/* app instalado no iOS: a janela vinha mais curta que a tela pela altura da barra de status e sobrava uma faixa embaixo */
+@media (display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
+.quick{margin:12px 0 0;padding:0;gap:6px}
+.quick button{flex:1 0 auto;min-width:56px;padding:12px 6px}
