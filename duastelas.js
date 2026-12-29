@@ -21,7 +21,7 @@ function dados(sessao,i){ const pr=programa(); const s=pr&&Object.prototype.hasO
   if(carga==null) carga=(sug&&sug[f])??(ult?ult[f]:null)??null;
   let reps=sets[k].reps; if(reps==null) reps=porTempo(sl.reps)?null:((sug&&sug.up)?pisoDe(sl.reps):((ult&&ult.reps)||null));
   return {pr,s,sl,e,un,f,i,sets,vez,k,sug,carga,reps,n:s.slots.length}; }
-function blocos(d){ return d.sets.map((x,k)=>`<div class="mn-ser${x.done?' feita':''}${k===d.vez?' agora':''}"><b>S${k+1}</b><span>${x.done?(x.reps??'✓'):'—'}</span></div>`).join(''); }
+function blocos(d){ return d.sets.map((x,k)=>`<div class="mn-ser${x.done?' feita':''}${k===d.vez?' agora':''}"><b>S${k+1}${x.done?' · feita':k===d.vez?' · agora':''}</b><span>${x.done?(x.reps??'✓'):'—'}</span></div>`).join(''); }
 const tam=v=>{ const n=fmt(v).length; return n<=2?208:n===3?170:n===4?132:108; };
 
 V.foco=(p)=>{ setTitle("Treino"); const d=dados(p.s,+p.i||0); if(!d) return V.treino({});
@@ -39,7 +39,7 @@ V.foco=(p)=>{ setTitle("Treino"); const d=dados(p.s,+p.i||0); if(!d) return V.tr
   </div>
   <div class="mn-series" id="mnSeries">${blocos(d)}</div>
   ${d.sug?`<p class="mn-nota">${esc(d.sug.txt)}</p>`:`<p class="mn-nota">Primeira vez neste exercício. Ajuste a carga antes de marcar.</p>`}
-  <div class="mn-acoes"><div id="timerCard" class="mn-timer"><span>Descanso</span><span id="timerVal" class="timer">00:00</span></div>
+  <div class="mn-acoes"><div id="timerCard" class="mn-timer"><span class="mn-frase" id="mnFrase">${d.vez<0?`${d.sl.sets} de ${d.sl.sets} séries feitas`:`Série ${d.vez+1} de ${d.sl.sets}${!temReps?` · ${esc(String(d.sl.reps))}`:d.reps!=null?` · ${d.reps} ${d.reps===1?'repetição':'repetições'}`:''}`}</span><span class="mn-desc"><span id="timerVal" class="timer">00:00</span><small>descanso</small></span></div>
   ${d.vez>=0?`<button class="btn mn-feita" id="mnBtn" onclick="mnFeita('${p.s}',${d.i})">Série feita</button>`
     :`<button class="btn mn-feita" onclick="${d.i+1<d.n?`go('foco',{s:'${p.s}',i:${d.i+1}})`:volta}">${d.i+1<d.n?'Próximo exercício':'Voltar e finalizar'}</button>`}
   <div class="mn-pe"><button class="btn sm ghost" ${d.i===0?'disabled':''} onclick="go('foco',{s:'${p.s}',i:${d.i-1}})">‹ Anterior</button>
