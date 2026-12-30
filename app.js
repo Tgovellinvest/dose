@@ -174,7 +174,7 @@ function ytEmbed(u){ const id=ytId(u); if(!id) return ""; const vert=/shorts/.te
 
 // ---------- Export / import ----------
 function exportJSON(){ const blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`guia-treino-backup-${today()}.json`; a.click(); }
-function importJSON(file){ const r=new FileReader(); r.onload=()=>{ try{ const j=JSON.parse(r.result); if(!j.perfil) throw 0; S=Object.assign({},DEFAULT,j); save(); toast("Backup restaurado"); route(); }catch(e){ toast("Arquivo inválido"); } }; r.readAsText(file); }
+function importJSON(file){ const r=new FileReader(); r.onload=()=>{ try{ const j=JSON.parse(r.result); if(!j.perfil) throw 0; const na=window.CLOUD&&CLOUD.user()&&!CLOUD.syncPendente(); if(!confirm("Substituir os dados deste aparelho pelos deste backup?"+(na?" Eles também vão para a sua conta.":""))) return; S=Object.assign({},DEFAULT,j); save(); toast("Backup restaurado"); route(); }catch(e){ toast("Arquivo inválido"); } }; r.readAsText(file); }
 // CSV genérico: data,peso,cintura,passos,sono,fc_repouso,hrv  (cabeçalho obrigatório)
 function importCSV(file){ const r=new FileReader(); r.onload=()=>{ const lines=r.result.split(/\r?\n/).filter(Boolean); const h=lines[0].toLowerCase().split(/[;,]/).map(x=>x.trim()); let n=0;
   lines.slice(1).forEach(l=>{ const c=l.split(/[;,]/); const o={}; h.forEach((k,i)=>o[k]=c[i]); const data=(o.data||o.date||"").slice(0,10).replace(/\//g,'-'); if(!/^\d{4}-\d{2}-\d{2}$/.test(data)) return;

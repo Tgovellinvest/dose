@@ -31,7 +31,7 @@ C.puxar=async()=>{ const u=C.user(); if(!u) return null; const r=await fetch(`${
 C.empurrar=async()=>{ const u=C.user(); if(!u) return false; const r=await fetch(`${URL_}/rest/v1/dados_usuario?on_conflict=user_id`,{method:'POST',headers:Object.assign(await AH(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({user_id:u.id,dados:limpa(),versao:1})}); if(!r.ok) throw new Error(await errMsg(r)); S.cloud={ultimoSync:new Date().toISOString()}; try{ localStorage.setItem(DB_KEY,JSON.stringify(S)); }catch(e){} return true; };
 C.apagarDados=async()=>{ const u=C.user(); if(!u) return false; const r=await fetch(`${URL_}/rest/v1/dados_usuario?user_id=eq.${u.id}`,{method:'DELETE',headers:await AH()}); if(!r.ok) throw new Error(await errMsg(r)); return true; };
 C.aplicar=(dados)=>{ const keep={cloud:S.cloud}; Object.keys(S).forEach(k=>delete S[k]); Object.assign(S,JSON.parse(JSON.stringify(DEFAULT)),dados,keep); S.perfil=Object.assign({},DEFAULT.perfil,dados.perfil||{}); save(); };
-const temConteudo=d=>!!d&&(!!d.custom||!!d.dieta||['logs','bjj','cardio','checkins','pesagens','diario','exames','meusAlimentos'].some(k=>d[k]&&Object.keys(d[k]).length>0));
+const temConteudo=d=>!!d&&(!!d.custom||!!d.dieta||['logs','bjj','cardio','checkins','pesagens','diario','exames','meusAlimentos','planos','exPersonal','refSalvas','dietaChecks','pesos'].some(k=>d[k]&&Object.keys(d[k]).length>0));
 const temDados=d=>temConteudo(d)||!!(d&&d.onboarded);
 // Primeira sincronização após entrar: decide sem apagar nada por conta própria.
 const primeira=async()=>{ const conta=uid_(); const row=await C.puxar(); if(uid_()!==conta) return "trocou"; const nuvem=row&&row.dados; const local=S;
