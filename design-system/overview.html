@@ -894,16 +894,20 @@ body:has(.mn) .timer-pill{display:none}
 .mn-un{position:absolute;right:0;top:4px;font:700 20px var(--num);letter-spacing:.14em;text-transform:uppercase;color:var(--bone)}
 .mn-aj{display:flex;gap:8px;align-items:center;margin-top:10px}
 .mn-aj span{margin-right:auto;font:500 12px var(--display);color:var(--tx2)}
-.mn-aj button{width:48px;height:40px;border:0;border-radius:10px;background:var(--s2);color:var(--tx);font:700 22px var(--num)}
-.mn-row{display:flex;justify-content:flex-end;align-items:flex-start;gap:24px;margin-top:12px}
+.mn-aj button{width:48px;height:48px;border:0;border-radius:10px;background:var(--s2);color:var(--tx);font:700 22px var(--num)}
+.mn-row{display:flex;justify-content:flex-end;align-items:flex-start;gap:24px;margin-top:6px}
 .mn-blk{display:flex;flex-direction:column;align-items:flex-end}
 .mn-blk .mn-aj{margin-top:8px}
-.mn-med{font:700 88px/.82 var(--num);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.mn-med.txt{font-size:48px;line-height:1}
+.mn-med{font:700 56px/.82 var(--num);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mn-med.txt{font-size:36px;line-height:1}
 .mn-lab{margin-top:10px;font:500 12px var(--display);color:var(--tx2)}
-.mn-series{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.mn-ser{flex:1 0 56px;height:54px;background:var(--s1);border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px}
-.mn-ser b{font:700 11px var(--num);letter-spacing:.08em;color:var(--tx2)}
+.mn-timer .mn-frase{font:700 16px/1.2 var(--display);letter-spacing:-.02em;color:var(--tx);min-width:0;padding-right:8px}
+.mn-desc{flex:none;display:flex;flex-direction:column;align-items:flex-end}
+.mn-desc small{font:500 10px var(--display);color:var(--tx2)}
+.mn .btn.sm{min-height:48px}
+.mn-series{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:8px}
+.mn-ser{height:54px;background:var(--s1);border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px}
+.mn-ser b{white-space:nowrap;font:700 11px var(--num);letter-spacing:.08em;color:var(--tx2)}
 .mn-ser span{font:700 20px/1 var(--num);color:var(--bone)}
 .mn-ser.feita{background:var(--s3)}
 .mn-ser.agora{background:var(--ember)}
@@ -2315,7 +2319,7 @@ function ytEmbed(u){ const id=ytId(u); if(!id) return ""; const vert=/shorts/.te
 
 // ---------- Export / import ----------
 function exportJSON(){ const blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`guia-treino-backup-${today()}.json`; a.click(); }
-function importJSON(file){ const r=new FileReader(); r.onload=()=>{ try{ const j=JSON.parse(r.result); if(!j.perfil) throw 0; S=Object.assign({},DEFAULT,j); save(); toast("Backup restaurado"); route(); }catch(e){ toast("Arquivo inválido"); } }; r.readAsText(file); }
+function importJSON(file){ const r=new FileReader(); r.onload=()=>{ try{ const j=JSON.parse(r.result); if(!j.perfil) throw 0; const na=window.CLOUD&&CLOUD.user()&&!CLOUD.syncPendente(); if(!confirm("Substituir os dados deste aparelho pelos deste backup?"+(na?" Eles também vão para a sua conta.":""))) return; S=Object.assign({},DEFAULT,j); save(); toast("Backup restaurado"); route(); }catch(e){ toast("Arquivo inválido"); } }; r.readAsText(file); }
 // CSV genérico: data,peso,cintura,passos,sono,fc_repouso,hrv  (cabeçalho obrigatório)
 function importCSV(file){ const r=new FileReader(); r.onload=()=>{ const lines=r.result.split(/\r?\n/).filter(Boolean); const h=lines[0].toLowerCase().split(/[;,]/).map(x=>x.trim()); let n=0;
   lines.slice(1).forEach(l=>{ const c=l.split(/[;,]/); const o={}; h.forEach((k,i)=>o[k]=c[i]); const data=(o.data||o.date||"").slice(0,10).replace(/\//g,'-'); if(!/^\d{4}-\d{2}-\d{2}$/.test(data)) return;
@@ -2594,7 +2598,7 @@ A.mais=(p)=>{ if(p.t==="nutri"){ const n=calcNutri(S.perfil); const c=document.g
 V._ciencia=()=>{ const cats=["Base","Treino","Recuperação","Feminino","40+","Nutrição","Suplementos","Esportes"]; const seen=new Set(); const esp=[]; Object.entries(window.SPORTS_PREP||{}).forEach(([id,p])=>{ const nm=(window.SPORTS.find(x=>x.id===id)||{}).nome||id; p.refs.forEach(r=>{ if(seen.has(r[1])) return; seen.add(r[1]); esp.push({cat:"Esportes",t:r[1],oque:`Usado na preparação física de ${nm}.`,regra:"Força específica, prevenção e semana-tipo na aba Esportes.",ref:`${r[0]} · ${r[2]}`,url:r[3]||"#",status:r[4]}); }); }); (window.SPORTS_CROSS?.refs||[]).forEach(r=>{ if(seen.has(r[1])) return; seen.add(r[1]); esp.push({cat:"Esportes",t:r[1],oque:"Regra transversal: treino concorrente, carga e nutrição por esporte.",regra:"Coach: esporte duro ontem → −30% pernas; ≥6 h entre força e esporte; deload 4–6 sem.",ref:`${r[0]} · ${r[2]}`,url:r[3]||"#",status:r[4]}); });
   const S_=window.SCIENCE.concat(esp); const by=c=>S_.filter(r=>(r.cat||"Base")===c);
   return `<p class="muted small">Cada regra do app aponta para a fonte. ${S_.length} referências; "verificado" = título, autores e link conferidos (25/10/2026). O que foi citado e não conferido está como "a confirmar". Nenhuma regra do app usa fonte sem status.</p>${cats.map(c=>{const rs=by(c); if(!rs.length) return ""; return `<h2 style="margin-top:14px">${c==="Base"?"Base (v1)":c} <span class="muted small">${rs.length}</span></h2>${rs.map(r=>`<div class="ref"><b>${esc(r.t)}</b><p class="small">${esc(r.oque)}</p><p class="small"><b>No app:</b> ${esc(r.regra)}</p><p class="tiny">${esc(r.ref)} · <a href="${r.url}" target="_blank" rel="noopener">fonte ›</a></p><div class="st">${esc(r.status)}</div></div>`).join("")}`;}).join("")}`; };
-V._dados=()=>`<div class="card"><b>Backup</b><p class="small">Tudo (sessões, check-ins, exames, perfil) está só neste navegador. Exporte com frequência; o arquivo é seu.</p><button class="btn sec" onclick="exportJSON()">Exportar backup (.json)</button><label>Restaurar backup</label><input type="file" accept=".json" onchange="importJSON(this.files[0])"></div><div class="card"><b>Importar CSV do relógio/balança</b><p class="tiny">Colunas: data,peso,cintura,passos,sono,fc_repouso,hrv</p><input type="file" accept=".csv" onchange="importCSV(this.files[0])"></div><div class="card"><b>Apagar tudo</b><button class="btn danger" onclick="if(confirm('Apagar todos os dados deste aparelho?')){localStorage.removeItem(DB_KEY);location.reload();}">Apagar dados</button></div>`;
+V._dados=()=>`<div class="card"><b>Backup</b><p class="small">Tudo (sessões, check-ins, exames, perfil) está só neste navegador. Exporte com frequência; o arquivo é seu.</p><button class="btn sec" onclick="exportJSON()">Exportar backup (.json)</button><label>Restaurar backup</label><input type="file" accept=".json" onchange="importJSON(this.files[0]);this.value=''"></div><div class="card"><b>Importar CSV do relógio/balança</b><p class="tiny">Colunas: data,peso,cintura,passos,sono,fc_repouso,hrv</p><input type="file" accept=".csv" onchange="importCSV(this.files[0])"></div><div class="card"><b>Apagar tudo</b><button class="btn danger" onclick="if(confirm('Apagar todos os dados deste aparelho?')){localStorage.removeItem(DB_KEY);location.reload();}">Apagar dados</button></div>`;
 
 </script>
 <script>
@@ -2843,7 +2847,7 @@ C.puxar=async()=>{ const u=C.user(); if(!u) return null; const r=await fetch(`${
 C.empurrar=async()=>{ const u=C.user(); if(!u) return false; const r=await fetch(`${URL_}/rest/v1/dados_usuario?on_conflict=user_id`,{method:'POST',headers:Object.assign(await AH(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({user_id:u.id,dados:limpa(),versao:1})}); if(!r.ok) throw new Error(await errMsg(r)); S.cloud={ultimoSync:new Date().toISOString()}; try{ localStorage.setItem(DB_KEY,JSON.stringify(S)); }catch(e){} return true; };
 C.apagarDados=async()=>{ const u=C.user(); if(!u) return false; const r=await fetch(`${URL_}/rest/v1/dados_usuario?user_id=eq.${u.id}`,{method:'DELETE',headers:await AH()}); if(!r.ok) throw new Error(await errMsg(r)); return true; };
 C.aplicar=(dados)=>{ const keep={cloud:S.cloud}; Object.keys(S).forEach(k=>delete S[k]); Object.assign(S,JSON.parse(JSON.stringify(DEFAULT)),dados,keep); S.perfil=Object.assign({},DEFAULT.perfil,dados.perfil||{}); save(); };
-const temConteudo=d=>!!d&&(!!d.custom||!!d.dieta||['logs','bjj','cardio','checkins','pesagens','diario','exames','meusAlimentos'].some(k=>d[k]&&Object.keys(d[k]).length>0));
+const temConteudo=d=>!!d&&(!!d.custom||!!d.dieta||['logs','bjj','cardio','checkins','pesagens','diario','exames','meusAlimentos','planos','exPersonal','refSalvas','dietaChecks','pesos'].some(k=>d[k]&&Object.keys(d[k]).length>0));
 const temDados=d=>temConteudo(d)||!!(d&&d.onboarded);
 // Primeira sincronização após entrar: decide sem apagar nada por conta própria.
 const primeira=async()=>{ const conta=uid_(); const row=await C.puxar(); if(uid_()!==conta) return "trocou"; const nuvem=row&&row.dados; const local=S;
@@ -2934,7 +2938,7 @@ window.contaEntrar=async()=>{ try{ await C.entrar(v('acEmail').trim(),v('acSenha
 window.contaCriar=async()=>{ const email=v('acEmail').trim(), senha=v('acSenha'); if(senha.length<8) return toast("Senha com pelo menos 8 caracteres"); try{ const r=await C.criar(email,senha); if(r.confirmar){ sheet(`<h3>Confirme o e-mail</h3><p class="small">Enviamos um link para <b>${esc(email)}</b>. Abra, confirme e volte aqui para entrar.</p>`); } else { await C.primeiraSync(); go('mais',{t:'conta'}); } }catch(e){ toast(e.message); } };
 window.contaRecuperar=async()=>{ const email=v('acEmail').trim(); if(!email) return toast("Digite o e-mail"); try{ await C.recuperar(email); toast("Link de recuperação enviado"); }catch(e){ toast(e.message); } };
 window.contaSair=async()=>{ await C.sair(); toast("Saiu da conta"); go('mais',{t:'conta'}); };
-window.contaSync=async(dir)=>{ if(C.syncPendente()&&!confirm(dir==='push'?"Substituir o histórico da conta pelo deste aparelho?":"Substituir o histórico deste aparelho pelo da conta?")) return; try{ if(dir==='push'){ await C.empurrar(); liberaSync(); toast("Enviado"); } else { const row=await C.puxar(); if(!row){ liberaSync(); toast("Nada na conta ainda"); return go('mais',{t:'conta'}); } C.aplicar(row.dados); liberaSync(); toast("Carregado da conta"); } go('mais',{t:'conta'}); }catch(e){ toast(e.message); } };
+window.contaSync=async(dir)=>{ if((dir==='pull'||C.syncPendente())&&!confirm(dir==='push'?"Substituir o histórico da conta pelo deste aparelho?":"Substituir o histórico deste aparelho pelo da conta? O que ainda não foi enviado se perde.")) return; try{ if(dir==='push'){ await C.empurrar(); liberaSync(); toast("Enviado"); } else { const row=await C.puxar(); if(!row){ liberaSync(); toast("Nada na conta ainda"); return go('mais',{t:'conta'}); } C.aplicar(row.dados); liberaSync(); toast("Carregado da conta"); } go('mais',{t:'conta'}); }catch(e){ toast(e.message); } };
 // Integrações (UI). Preenche o status do Strava depois que a tela monta.
 window.integraPintar=async()=>{ const el=document.getElementById('stravaInfo'), bt=document.getElementById('stravaBtn'); if(!el||!bt) return; try{ const st=await C.stravaStatus();
   if(st){ el.textContent=`conectado · atleta ${st.athlete_id}${st.last_sync?` · última busca ${new Date(st.last_sync).toLocaleDateString('pt-BR')}`:''}`; bt.innerHTML=`<button class="btn sm ghost" onclick="stravaDesconectar()">Desconectar</button>`; }
@@ -6458,7 +6462,7 @@ function dados(sessao,i){ const pr=programa(); const s=pr&&Object.prototype.hasO
   if(carga==null) carga=(sug&&sug[f])??(ult?ult[f]:null)??null;
   let reps=sets[k].reps; if(reps==null) reps=porTempo(sl.reps)?null:((sug&&sug.up)?pisoDe(sl.reps):((ult&&ult.reps)||null));
   return {pr,s,sl,e,un,f,i,sets,vez,k,sug,carga,reps,n:s.slots.length}; }
-function blocos(d){ return d.sets.map((x,k)=>`<div class="mn-ser${x.done?' feita':''}${k===d.vez?' agora':''}"><b>S${k+1}</b><span>${x.done?(x.reps??'✓'):'—'}</span></div>`).join(''); }
+function blocos(d){ return d.sets.map((x,k)=>`<div class="mn-ser${x.done?' feita':''}${k===d.vez?' agora':''}"><b>S${k+1}${x.done?' · feita':k===d.vez?' · agora':''}</b><span>${x.done?(x.reps??'✓'):'—'}</span></div>`).join(''); }
 const tam=v=>{ const n=fmt(v).length; return n<=2?208:n===3?170:n===4?132:108; };
 
 V.foco=(p)=>{ setTitle("Treino"); const d=dados(p.s,+p.i||0); if(!d) return V.treino({});
@@ -6476,7 +6480,7 @@ V.foco=(p)=>{ setTitle("Treino"); const d=dados(p.s,+p.i||0); if(!d) return V.tr
   </div>
   <div class="mn-series" id="mnSeries">${blocos(d)}</div>
   ${d.sug?`<p class="mn-nota">${esc(d.sug.txt)}</p>`:`<p class="mn-nota">Primeira vez neste exercício. Ajuste a carga antes de marcar.</p>`}
-  <div class="mn-acoes"><div id="timerCard" class="mn-timer"><span>Descanso</span><span id="timerVal" class="timer">00:00</span></div>
+  <div class="mn-acoes"><div id="timerCard" class="mn-timer"><span class="mn-frase" id="mnFrase">${d.vez<0?`${d.sl.sets} de ${d.sl.sets} séries feitas`:`Série ${d.vez+1} de ${d.sl.sets}${!temReps?` · ${esc(String(d.sl.reps))}`:d.reps!=null?` · ${d.reps} ${d.reps===1?'repetição':'repetições'}`:''}`}</span><span class="mn-desc"><span id="timerVal" class="timer">00:00</span><small>descanso</small></span></div>
   ${d.vez>=0?`<button class="btn mn-feita" id="mnBtn" onclick="mnFeita('${p.s}',${d.i})">Série feita</button>`
     :`<button class="btn mn-feita" onclick="${d.i+1<d.n?`go('foco',{s:'${p.s}',i:${d.i+1}})`:volta}">${d.i+1<d.n?'Próximo exercício':'Voltar e finalizar'}</button>`}
   <div class="mn-pe"><button class="btn sm ghost" ${d.i===0?'disabled':''} onclick="go('foco',{s:'${p.s}',i:${d.i-1}})">‹ Anterior</button>
